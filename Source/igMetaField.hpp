@@ -78,15 +78,15 @@ namespace Core
 		{
 			const char* string;
 
-#if TARGET_PPC && (!TARGET_CAFE)
-			// PowerPC abi moment
-			((const char*(*)(const char**, igMetaField*, const void*, igObject*))GetVirtualFunc(_vTable, kVTIndex_getStringFromMemory))(&string, this, memory, directory);
-#elif TARGET_CAFE
+#if TARGET_CAFE
 			// the GHS abi puts a pointer to the return value after 'this' https://zenith.nsmbu.net/wiki/Green_Hills_Software/Application_Binary_Interface#Stack_Returns
 			((void (*)(igMetaField*, const char**, const void*, igObject*))GetVirtualFunc(_vTable, kVTIndex_getStringFromMemory))(this, &string, memory, directory);
+#elif TARGET_PPC
+			// PowerPC abi moment
+			((const char*(*)(const char**, igMetaField*, const void*, igObject*))GetVirtualFunc(_vTable, kVTIndex_getStringFromMemory))(&string, this, memory, directory);
 #else
 #error "Platform not supported"
-#endif // TARGET_PPC && (!TARGET_CAFE)
+#endif // TARGET_CAFE + TARGET_PPC
 
 			return string;
 		}
@@ -96,10 +96,12 @@ namespace Core
 		DefineVirtualFunc_0(auint32_t, computeRequiredAlignment);
 		DefineVirtualFunc_1(auint32_t, computePlatformAlignment, aint32_t, platform);
 		DeclareVirtualFunc(getStringFromMemory);
-#if (TARGET_GAME > SKYSA_END) && (!TARGET_CAFE) && (!IS_GAME(SKYSA_WIIU))// template parameter was added later
+// Note: I couldn't find template parameter (in the igMetaField vtable) in all 3 wii u tfbtool games,
+// they may exist in the other games on Wii U
+#if (TARGET_GAME > SKYSA_END) && (!TARGET_CAFE)
 		DefineVirtualFunc_0_c(int, getTemplateParameterCount);
 		DefineVirtualFunc_1(igObject*, getTemplateParameter, int, i);
-#endif // (TARGET_GAME > SKYSA_END) && (!TARGET_CAFE) && (!IS_GAME(SKYSA_WIIU))
+#endif // (TARGET_GAME > SKYSA_END) && (!TARGET_CAFE)
 	};
 
 	class igRefMetaField : public igMetaField
